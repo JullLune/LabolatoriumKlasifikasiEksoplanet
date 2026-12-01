@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Laboratorium Klasifikasi Eksoplanet · NASA TESS dan Visualisasi 3D</title>
+{{ og_tags | safe }}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+
+<body>
+<div class="paper-grain" aria-hidden="true"></div>
+
+<!-- Splash Screen -->
+<div class="splash-screen" id="splash-screen" role="status" aria-live="polite" aria-label="Memuat Laboratorium Klasifikasi Eksoplanet">
+  <div class="splash-content">
+    <div class="splash-logo" aria-hidden="true">
+      <svg viewBox="0 0 36 28" width="54" height="42" fill="none">
+        <path d="M2 14 H10 L13.5 14 L15.5 23 H20.5 L22.5 14 H34" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+      </svg>
+    </div>
+    <div class="splash-name">Laboratorium</div>
+    <div class="splash-caption">Klasifikasi Eksoplanet · NASA TESS</div>
+    <div class="splash-track" aria-hidden="true"><span></span></div>
+  </div>
+</div>
+
+<!-- Panduan awal sebelum mulai memakai aplikasi -->
+<div class="tutorial-gate" id="tutorial-gate" role="dialog" aria-modal="true" aria-labelledby="tutorial-gate-title">
+  <div class="tutorial-gate-card">
+    <div class="tutorial-gate-head">
+      <div class="tutorial-gate-eyebrow">Selamat Datang · Panduan Awal Sebelum Memulai</div>
+      <h2 id="tutorial-gate-title">Kenali Setiap Tombol dalam 1 Menit</h2>
+    </div>
+    <div class="tutorial-gate-body">
+      <p>
+        Aplikasi ini membantu Anda <b>memeriksa apakah penurunan cahaya bintang yang diamati teleskop NASA TESS lebih menyerupai lintasan planet di luar Tata Surya (eksoplanet) atau gangguan sinyal</b>. Anda juga dapat melihat contoh planet melalui visualisasi <b>3D interaktif</b>.
+      </p>
+      <p>
+        Agar tidak bingung melihat menu maupun angka, kami sudah menyiapkan <b>tur interaktif dengan panah penunjuk</b> yang memandu Anda satu per satu ke tombol yang sebenarnya.
+      </p>
+      <div class="tutorial-gate-steps">
+        <div class="tutorial-gate-mini">
+          <b>Langkah 1 · Siapkan</b>
+          <span>Periksa kesiapan data NASA dan laporan model pembelajaran mesin (machine learning).</span>
+        </div>
+        <div class="tutorial-gate-mini">
+          <b>Langkah 2 · Analisis</b>
+          <span>Cari nomor bintang TIC, pindai kode QR, coba contoh planet, atau unggah berkas tabel CSV.</span>
+        </div>
+        <div class="tutorial-gate-mini">
+          <b>Langkah 3–5 · Eksplor</b>
+          <span>Putar planet 3D, jawab kuis, dan buka pusat bantuan.</span>
+        </div>
+      </div>
+      <div class="tutorial-gate-actions">
+        <button class="btn btn-secondary" type="button" onclick="skipTutorialGate()">Lewati, Langsung Pakai</button>
+        <button class="btn btn-accent-3d" type="button" onclick="startInteractiveTutorial(0)">Mulai Panduan Langkah demi Langkah →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Live Spotlight + Curved Arrow Panduan Tour Layer -->
+<div class="tour-layer" id="tour-layer" aria-live="polite">
+  <div class="tour-click-blocker" onclick="event.stopPropagation()"></div>
+  <div class="tour-spotlight" id="tour-spotlight"></div>
+  <svg class="tour-arrow-svg" id="tour-arrow-svg" aria-hidden="true">
+    <defs>
+      <marker id="tour-arrowhead" markerWidth="11" markerHeight="11" refX="8" refY="5.5" orient="auto">
+        <path d="M1,1 L10,5.5 L1,10 L3.2,5.5 Z" fill="#c4d36c" stroke="#232028" stroke-width="0.7"/>
+      </marker>
+    </defs>
+    <path class="tour-arrow-path" id="tour-arrow-path" d="" marker-end="url(#tour-arrowhead)"></path>
+  </svg>
+  <div class="tour-popover" id="tour-popover" role="dialog" aria-modal="true">
+    <div class="tour-popover-head">
+      <span class="tour-step-counter" id="tour-step-counter">Panduan · 1 / 10</span>
+      <button class="tour-skip-x" type="button" onclick="endInteractiveTutorial()">✕ Tutup Panduan</button>
+    </div>
+    <div class="tour-popover-body">
+      <div class="tour-dots" id="tour-dots"></div>
+      <div class="tour-popover-title" id="tour-popover-title">Judul Langkah</div>
+      <div class="tour-popover-desc" id="tour-popover-desc">Deskripsi tombol</div>
+      <div class="tour-popover-tip" id="tour-popover-tip">Kapan dipakai</div>
+      <div class="tour-popover-actions">
+        <button class="btn btn-secondary btn-sm" type="button" id="tour-prev-btn" onclick="prevTutorialStep()">← Sebelumnya</button>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-ghost btn-sm" type="button" onclick="endInteractiveTutorial()">Lewati</button>
+          <button class="btn btn-accent-3d btn-sm" type="button" id="tour-next-btn" onclick="nextTutorialStep()">Berikutnya →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+<div class="app">
+  <!-- ===== Sidebar (Sequenced Steps 1 -> 5) ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 28" fill="none">
+          <path d="M2 14 H10 L13.5 14 L15.5 23 H20.5 L22.5 14 H34" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">Laboratorium</div>
+        <div class="brand-sub">Klasifikasi Eksoplanet · NASA TESS</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="sidebar-nav">
+      <div class="nav-label">Ikuti Alur Langkah 1 → 5</div>
+
+      <div class="nav-item active" id="nav-archive-item" data-page="archive" onclick="switchPage('archive')">
+        <span class="nav-step-num">1</span>
+        <div class="nav-text-wrap">
+          <div class="nav-title-row"><span>Persiapan &amp; Status Model</span></div>
+          <div class="nav-desc">Periksa data NASA dan hasil pengujian model</div>
+        </div>
+      </div>
+
+      <div class="nav-item" id="nav-analysis-item" data-page="analysis" onclick="switchPage('analysis')">
+        <span class="nav-step-num">2</span>
+        <div class="nav-text-wrap">
+          <div class="nav-title-row"><span>Analisis Kandidat</span></div>
+          <div class="nav-desc">Cari nomor bintang, pindai kode QR, isi data sendiri, unggah CSV, dan lihat riwayat</div>
+        </div>
+      </div>
+
+      <div class="nav-item" id="nav-studio-item" data-page="studio" onclick="switchPage('studio')">
+        <span class="nav-step-num">3</span>
+        <div class="nav-text-wrap">
+          <div class="nav-title-row"><span>Simulasi Planet 3D</span><span class="nav-tag">3D</span></div>
+          <div class="nav-desc">Putar planet dan ubah parameter fisika</div>
+        </div>
+      </div>
+
+      <div class="nav-item" id="nav-edu-item" data-page="edu" onclick="switchPage('edu')">
+        <span class="nav-step-num">4</span>
+        <div class="nav-text-wrap">
+          <div class="nav-title-row"><span>Belajar &amp; Kuis</span></div>
+          <div class="nav-desc">Pahami transit &amp; uji wawasan</div>
+        </div>
+      </div>
+
+      <div class="nav-item" id="nav-help-item" data-page="help" onclick="switchPage('help')">
+        <span class="nav-step-num">5</span>
+        <div class="nav-text-wrap">
+          <div class="nav-title-row"><span>Pusat Bantuan</span></div>
+          <div class="nav-desc">Panduan penggunaan dan kamus data</div>
+        </div>
+      </div>
+
+      <div class="nav-sep"></div>
+      <button class="sidebar-tour-btn" id="sidebar-tour-btn" type="button" onclick="startInteractiveTutorial(0)">
+        ▶ Putar Panduan Langkah demi Langkah
+      </button>
+
+      <div class="nav-sep"></div>
+      <div class="nav-label">Status Koneksi</div>
+      <div style="padding:2px 10px 4px;display:flex;align-items:center;gap:8px;font-size:11.5px;">
+        <span class="status-dot" id="sidebar-dot"></span>
+        <span id="sidebar-status-text">Memeriksa sistem...</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="meta-row">
+        <span class="meta-label">Model</span>
+        <span class="meta-value" id="sidebar-model">—</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Data Latih</span>
+        <span class="meta-value" id="sidebar-samples">—</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Versi</span>
+        <span class="meta-value" id="sidebar-version">—</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== Main ===== -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" type="button" onclick="toggleSidebar()" aria-label="Buka navigasi">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+        <div class="topbar-status">
+          <span class="status-dot" id="topbar-dot"></span>
+          <span id="topbar-status-text">Memeriksa status sistem...</span>
+        </div>
+        <div class="topbar-time" title="Waktu server terkini">
+          <span class="topbar-time-label">Waktu Server</span>
+          <span id="server-time">—</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-secondary btn-sm" id="topbar-tutorial-btn" type="button" onclick="startInteractiveTutorial(0)" title="Mulai panduan panah tombol per tombol">
+          Panduan
+        </button>
+        <button class="btn btn-accent-3d btn-sm" id="topbar-3d-btn" type="button" onclick="openPlanetCloseupModal(null)" title="Buka tampilan 3D planet sekarang">
+          Tampilan Dekat 3D
+        </button>
+        <button class="btn btn-secondary btn-sm" id="diag-btn" type="button" onclick="runDiagnostic()" title="Uji koneksi ke server arsip NASA">
+          Periksa Koneksi
+        </button>
+        <button class="btn btn-primary btn-sm" id="refresh-btn" type="button" onclick="refreshNASA()" title="Ambil data terbaru dari NASA dan latih ulang model">
+          Perbarui Data NASA
+        </button>
+      </div>
+    </header>
+
+    <!-- Persistent Sequenced Journey Stepper -->
+    <div class="journey-bar" id="journey-stepper" aria-label="Urutan langkah penggunaan aplikasi">
+      <div class="journey-track">
+        <button type="button" class="journey-step active" data-step-page="archive" onclick="switchPage('archive')">
+          <span class="j-badge">1</span><span>Persiapan &amp; Status Model</span>
+        </button>
+        <span class="journey-arrow">→</span>
+        <button type="button" class="journey-step" data-step-page="analysis" onclick="switchPage('analysis')">
+          <span class="j-badge">2</span><span>Analisis Kandidat</span>
+        </button>
+        <span class="journey-arrow">→</span>
+        <button type="button" class="journey-step" data-step-page="studio" onclick="switchPage('studio')">
+          <span class="j-badge">3</span><span>Simulasi Planet 3D</span>
+        </button>
+        <span class="journey-arrow">→</span>
+        <button type="button" class="journey-step" data-step-page="edu" onclick="switchPage('edu')">
+          <span class="j-badge">4</span><span>Belajar &amp; Kuis</span>
+        </button>
+        <span class="journey-arrow">→</span>
+        <button type="button" class="journey-step" data-step-page="help" onclick="switchPage('help')">
+          <span class="j-badge">5</span><span>Pusat Bantuan</span>
+        </button>
+      </div>
+    </div>
+
+    <main class="content">
+      <div id="archive-error"></div>
+      <div id="diag-banner"></div>
+
+      <!-- =========================================================
+           LANGKAH 1 · PERSIAPAN DATA & STATUS MODEL
+      ========================================================== -->
+      <section class="page active" id="page-archive">
+        <div class="page-header">
+          <div class="page-header-main">
+            <div class="page-eyebrow">
+              <span class="step-pill">Langkah 1 dari 5</span>
+              <span>Mulai dari Sini · Persiapan Data &amp; Model</span>
+              <span id="page-eyebrow-version" class="mono"></span>
+            </div>
+            <h1>Persiapan Data &amp; Status Model</h1>
+            <p>
+              Halaman ini menunjukkan apakah data dari <b>Arsip Eksoplanet NASA</b> dan model pembelajaran mesin (machine learning) sudah siap digunakan. Istilah dan angka penting dijelaskan dengan bahasa sederhana.
+            </p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary" type="button" id="reload-status-btn" onclick="reloadStatus()">Muat Ulang Status</button>
+            <button class="btn btn-accent-3d" type="button" onclick="switchPage('analysis')">Lanjut ke Analisis →</button>
+          </div>
+        </div>
+
+        <!-- Plain-Language Readiness Banner -->
+        <div class="readiness-hero" id="readiness-hero">
+          <div>
+            <div class="readiness-tag" id="readiness-tag">Memeriksa kesiapan...</div>
+            <div class="readiness-title" id="readiness-title">Sedang memeriksa data NASA dan model</div>
+            <div class="readiness-desc" id="readiness-desc">Aplikasi sedang memeriksa data dan model yang tersedia. Proses ini biasanya hanya sebentar.</div>
+          </div>
+          <div class="readiness-cta" id="readiness-cta">
+            <button class="btn btn-primary" type="button" onclick="refreshNASA()">Perbarui Data NASA</button>
+          </div>
+        </div>
+
+        <!-- 4 Explained KPIs (preserving stat-* IDs) -->
+        <div class="kpi-grid">
+          <div class="kpi" data-index="01">
+            <div class="kpi-label">Daftar Kandidat TESS (TOI)</div>
+            <div class="kpi-value" id="stat-toi">—</div>
+            <div class="kpi-foot">Jumlah objek yang ditandai untuk diperiksa lebih lanjut oleh misi TESS. TOI adalah singkatan dari TESS Objects of Interest (objek menarik untuk ditinjau).</div>
+          </div>
+          <div class="kpi" data-index="02">
+            <div class="kpi-label">Planet Terkonfirmasi NASA</div>
+            <div class="kpi-value" id="stat-ref">—</div>
+            <div class="kpi-foot">Jumlah planet yang telah dikonfirmasi melalui pengamatan lanjutan dan digunakan sebagai data pembanding.</div>
+          </div>
+          <div class="kpi" data-index="03">
+            <div class="kpi-label">Data Pelatihan Model</div>
+            <div class="kpi-value" id="stat-training">—</div>
+            <div class="kpi-foot">Contoh yang sudah diberi status dan digunakan untuk melatih model</div>
+          </div>
+          <div class="kpi" data-index="04">
+            <div class="kpi-label">Kesiapan Model</div>
+            <div class="kpi-value text" id="stat-model">—</div>
+            <div class="kpi-foot">Menunjukkan apakah model klasifikasi sudah siap digunakan</div>
+          </div>
+        </div>
+
+        <!-- Preview 3D Specimen on Home -->
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <div class="section-eyebrow">Pratinjau Interaktif · Kenali Planet dalam 3D</div>
+              <h2>Contoh Visualisasi Planet 3D</h2>
+              <div class="section-sub">Geser planet dengan tetikus atau jari untuk memutarnya 360°. Grafik di bawah menunjukkan perubahan kecerlangan bintang saat planet melintas di depannya.</div>
+            </div>
+            <div class="section-meta">
+              <button class="btn btn-secondary btn-sm" type="button" onclick="switchPage('studio')">Buka Simulasi 3D Lengkap</button>
+              <button class="btn btn-accent-3d btn-sm" type="button" onclick="openPlanetCloseupModal(EXOPLANET_SPECIMENS.trappist1e)">Perbesar Layar Penuh</button>
+            </div>
+          </div>
+
+          <div class="instrument-plate">
+            <div class="instrument-plate-bar">
+              <div class="instrument-plate-title">
+                <span class="reticle-dot"></span>
+                <span>PRATINJAU 3D · TRAPPIST-1e</span>
+              </div>
+              <div class="instrument-controls">
+                <button class="cam-pill active" type="button" onclick="setHome3DMode('closeup', this)">Tampilan Dekat</button>
+                <button class="cam-pill" type="button" onclick="setHome3DMode('compare', this)">Bandingkan Bumi</button>
+                <button class="cam-pill" type="button" onclick="setHome3DMode('transit', this)">Simulasi Transit</button>
+              </div>
+            </div>
+            <div class="viewport-stage compact" id="home-3d-stage"></div>
+            <div class="transit-strip">
+              <div class="transit-strip-head">
+                <span>Kurva cahaya (light curve) — kecerlangan bintang turun sejenak saat planet melintas di depannya</span>
+                <span id="home-transit-readout">Kedalaman Transit: <b>5.180 ppm</b></span>
+              </div>
+              <canvas class="transit-canvas" id="home-transit-canvas"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- Laporan Kinerja Model Pembelajaran Mesin -->
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <div class="section-eyebrow">Kinerja Model · Seberapa Tepat Hasilnya?</div>
+              <h2>Laporan Kinerja Model Pembelajaran Mesin</h2>
+              <div class="section-sub">Setiap metrik di bawah sudah dilengkapi label mutu dan penjelasan arti sebenarnya dalam bahasa sehari-hari.</div>
+            </div>
+          </div>
+          <div class="explain-box">
+            <b>Cara membaca laporan ini:</b> Model dinilai melalui pengujian silang (cross-validation, pengujian bergantian pada beberapa bagian data). Data dibagi menjadi beberapa bagian; setiap bagian bergantian digunakan untuk menguji model yang dilatih dengan bagian lainnya. Untuk sebagian besar ukuran kinerja, nilai yang mendekati <b>100%</b> lebih baik. Khusus <b>Skor Brier</b>, nilai yang mendekati <b>0</b> lebih baik.
+          </div>
+          <div id="metrics-grid">
+            <div class="empty">Belum ada laporan hasil pengujian model. Klik tombol <b>Perbarui Data NASA</b> di kanan atas untuk mengambil data dan melatih model.</div>
+          </div>
+        </section>
+
+        <!-- Confusion Matrix & Feature Importance -->
+        <section class="section">
+          <div class="two-col">
+            <div>
+              <div class="section-head">
+                <div>
+                  <div class="section-eyebrow">Detail Tebakan Benar &amp; Salah</div>
+                  <h2>Tabel Perbandingan Hasil Klasifikasi</h2>
+                </div>
+              </div>
+              <div class="explain-box">
+                <b>Mudah dibaca:</b> Kotak berwarna <b>hijau zaitun</b> menunjukkan jumlah hasil klasifikasi model yang <b>tepat</b>, sedangkan kotak berwarna lembut lainnya menunjukkan jumlah kekeliruan saat pengujian.
+              </div>
+              <div id="confusion-table"><div class="empty">Belum ada data pengujian.</div></div>
+            </div>
+            <div>
+              <div class="section-head">
+                <div>
+                  <div class="section-eyebrow">Parameter yang Paling Berpengaruh</div>
+                  <h2>Parameter Apa yang Paling Berpengaruh?</h2>
+                </div>
+                <div class="section-meta">Urutan paling berpengaruh</div>
+              </div>
+              <div class="explain-box">
+                <b>Artinya:</b> Semakin panjang batang grafik, semakin besar pengaruh parameter tersebut terhadap keputusan model saat membedakan kandidat planet dan sinyal gangguan.
+              </div>
+              <div class="panel">
+                <div id="importance-list" class="bar-list"><div class="empty">Belum ada data fitur.</div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Clustering & Reference Planets -->
+        <section class="section">
+          <div class="two-col">
+            <div>
+              <div class="section-head">
+                <div>
+                  <div class="section-eyebrow">Pengelompokan Otomatis (clustering, mengelompokkan objek berdasarkan kemiripan tanpa label)</div>
+                  <h2>Peta Kelompok Objek yang Mirip</h2>
+                </div>
+              </div>
+              <div class="explain-box">
+                <b>Fungsinya:</b> Selain mengelompokkan kandidat, sistem juga mencari objek yang memiliki sifat fisik serupa. Dengan begitu, kita dapat melihat kelompok objek mana yang paling mirip dengan kandidat tersebut.
+              </div>
+              <div id="clustering-panel"><div class="empty">Belum ada data pengelompokan.</div></div>
+            </div>
+            <div>
+              <div class="section-head">
+                <div>
+                  <div class="section-eyebrow">Arsip Pembanding NASA</div>
+                  <h2>Planet Terkonfirmasi sebagai Referensi</h2>
+                </div>
+              </div>
+              <div class="explain-box">
+                <b>Fungsinya:</b> Daftar ringkas metode penemuan planet nyata dari katalog NASA untuk membandingkan kandidat baru dengan temuan astronom dunia.
+              </div>
+              <div id="reference-panel"><div class="empty">Belum ada data referensi NASA.</div></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="step-footer">
+          <div class="step-footer-info">Selesai di Langkah 1 · Status data dan model sudah dipahami</div>
+          <button class="btn btn-accent-3d" type="button" onclick="switchPage('analysis')">Lanjut ke Langkah 2: Analisis Kandidat →</button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LANGKAH 2 · ANALISIS KANDIDAT (TERSTRUKTUR 2A -> 2B -> 2C)
+      ========================================================== -->
+      <section class="page" id="page-analysis">
+        <div class="page-header">
+          <div class="page-header-main">
+            <div class="page-eyebrow"><span class="step-pill">Langkah 2 dari 5</span><span>Inti Aplikasi · Cek Kandidat Planet</span></div>
+            <h1>Analisis Kandidat Eksoplanet</h1>
+            <p>
+              Ikuti 3 tahap mudah di halaman ini: <b>(2A) Pilih satu cara memasukkan data</b>, <b>(2B) Baca hasil analisis &amp; lihat planet 3D</b>, lalu <b>(2C) Pantau atau bagikan riwayat analisis Anda</b>.
+            </p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary" type="button" onclick="openQRScannerModal()">Pindai QR TIC</button>
+            <button class="btn btn-accent-3d" type="button" onclick="previewFormIn3D()">Pratinjau Formulir 3D</button>
+          </div>
+        </div>
+
+        <!-- TAHAP 2A: Pilih Satu Metode Input -->
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <div class="section-eyebrow">Tahap 2A · Pilih Cara Memasukkan Data</div>
+              <h2>Bagaimana Anda Ingin Memasukkan Data Kandidat?</h2>
+              <div class="section-sub">Klik salah satu dari 3 pilihan di bawah agar layar tetap rapi dan fokus pada metode yang Anda pakai.</div>
+            </div>
+          </div>
+
+          <div class="method-tabs" id="input-method-tabs" role="tablist">
+            <button type="button" class="method-tab active" data-method="tic" onclick="switchInputMethod('tic')">
+              <div class="method-tab-eyebrow">Cara 1 · Paling Cepat (Data Resmi)</div>
+              <div class="method-tab-title">Cari Nomor TIC / Pindai Kode QR</div>
+              <div class="method-tab-desc">Masukkan kode bintang TESS (misal 25155310) atau pindai QR dengan kamera/gambar.</div>
+            </button>
+            <button type="button" class="method-tab" data-method="manual" onclick="switchInputMethod('manual')">
+              <div class="method-tab-eyebrow">Cara 2 · Paling Mudah Dicoba</div>
+              <div class="method-tab-title">Isi Manual / Contoh Cepat</div>
+              <div class="method-tab-desc">Klik 1 contoh planet terkenal atau isi angka pengukuran planet &amp; bintang sendiri.</div>
+            </button>
+            <button type="button" class="method-tab" data-method="csv" onclick="switchInputMethod('csv')">
+              <div class="method-tab-eyebrow">Cara 3 · Untuk Banyak Data</div>
+              <div class="method-tab-title">Unggah Berkas CSV (tabel data)</div>
+              <div class="method-tab-desc">Periksa hingga 500 kandidat sekaligus dari berkas CSV (tabel data dengan kolom yang dipisahkan koma), lalu unduh hasilnya.</div>
+            </button>
+          </div>
+
+          <!-- PANE 1: TIC Lookup & QR Scanner -->
+          <div class="method-pane active" id="method-pane-tic">
+            <div class="panel">
+              <div class="explain-box" style="margin-bottom:14px;">
+                <b>Tips Pemula:</b> Belum punya nomor TIC? Klik tombol <b>Isi TIC Contoh</b> di kanan, lalu klik <b>Cari Objek</b> — atau tekan <b>Pindai QR TIC</b> untuk memindai kode QR objek.
+              </div>
+              <div class="lookup-grid">
+                <div class="field">
+                  <label for="tic-input">Nomor TIC (ID bintang dalam katalog masukan TESS / TESS Input Catalog) <span class="unit">Bisa 1 atau banyak (pisah koma / baris baru)</span></label>
+                  <textarea id="tic-input" placeholder="Contoh:&#10;25155310&#10;307210830, 260128333"></textarea>
+                  <div class="field-hint">Sistem otomatis mencari di arsip lokal terlebih dahulu, lalu ke server NASA bila perlu.</div>
+                </div>
+                <div class="lookup-actions" id="tic-action-group">
+                  <button class="btn btn-primary" type="button" id="tic-fetch-btn" onclick="fetchTICs()">Cari Objek</button>
+                  <button class="btn btn-accent-3d" type="button" id="qr-scan-btn" onclick="openQRScannerModal()">Pindai QR TIC</button>
+                  <button class="btn btn-secondary" type="button" onclick="fillDemoTICs()">Isi TIC Contoh</button>
+                </div>
+              </div>
+              <div id="tic-results" class="mt-4"></div>
+            </div>
+          </div>
+
+          <!-- PANE 2: Manual Input & 1-Click Presets -->
+          <div class="method-pane" id="method-pane-manual">
+            <div class="preset-bar" id="preset-bar-wrap">
+              <div style="width:100%;font-size:12px;color:#4f4854;margin-bottom:4px;">
+                <b>Ingin langsung mencoba tanpa mengetik angka?</b> Klik salah satu spesimen planet di bawah, formulir otomatis terisi, lalu tekan <b>Analisis Kandidat Sekarang</b>:
+              </div>
+              <button type="button" class="preset-chip" onclick="applyPresetToForm('trappist1e')"><span class="dot" style="background:#5b9bd5"></span>TRAPPIST-1e (Mirip Bumi)</button>
+              <button type="button" class="preset-chip" onclick="applyPresetToForm('wasp12b')"><span class="dot" style="background:#e86a42"></span>WASP-12b (Jupiter Panas)</button>
+              <button type="button" class="preset-chip" onclick="applyPresetToForm('gj1214b')"><span class="dot" style="background:#58b4c9"></span>GJ 1214b (Mini-Neptunus)</button>
+              <button type="button" class="preset-chip" onclick="applyPresetToForm('kepler186f')"><span class="dot" style="background:#c47a4c"></span>Kepler-186f (Super-Bumi)</button>
+              <button type="button" class="preset-chip" onclick="applyPresetToForm('kepler16b')"><span class="dot" style="background:#8a7d8f"></span>Kepler-16b (Raksasa Dingin)</button>
+            </div>
+
+            <form id="manual-form" onsubmit="event.preventDefault(); analyzeManual();">
+              <div class="form-section">
+                <div class="form-section-head">
+                  <span class="form-section-head-title">1. Identitas &amp; Ukuran Sinyal Transit Planet</span>
+                  <span class="small muted">Tidak wajib mengisi semua kolom. Kolom kosong akan diisi dengan nilai tengah (median, angka di posisi tengah setelah data diurutkan) dari data pelatihan.</span>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="in-object_id">Nama / Label Objek <span class="unit">Bebas</span></label>
+                    <input id="in-object_id" name="object_id" type="text" placeholder="Contoh: TOI-700 d atau Kandidat-01" spellcheck="false"/>
+                    <div class="field-hint">Nama bebas agar mudah ditemukan kembali di tabel riwayat.</div>
+                  </div>
+                  <div class="field">
+                    <label for="in-tic_id">Nomor TIC (ID bintang dalam katalog TESS; opsional) <span class="unit">Angka</span></label>
+                    <input id="in-tic_id" name="tic_id" type="text" placeholder="Contoh: 261136712" spellcheck="false"/>
+                    <div class="field-hint">Boleh dikosongkan jika hanya melakukan simulasi manual.</div>
+                  </div>
+                  <div class="field">
+                    <label for="in-pl_orbper">Periode Orbit <span class="unit">hari</span></label>
+                    <input id="in-pl_orbper" name="pl_orbper" type="number" step="any" placeholder="Misal: 6.10"/>
+                    <div class="field-hint">Waktu yang dibutuhkan planet untuk mengelilingi bintang satu kali. Patokan: <b>Bumi = 365 hari</b>.</div>
+                  </div>
+                  <div class="field">
+                    <label for="in-pl_trandurh">Durasi Transit <span class="unit">jam</span></label>
+                    <input id="in-pl_trandurh" name="pl_trandurh" type="number" step="any" placeholder="Misal: 2.50"/>
+                    <div class="field-hint">Berapa lama cahaya bintang berkurang saat planet melintas tepat di depannya.</div>
+                  </div>
+                  <div class="field">
+                    <label for="in-pl_trandep">Kedalaman Transit <span class="unit">ppm</span></label>
+                    <input id="in-pl_trandep" name="pl_trandep" type="number" step="any" placeholder="Misal: 5180"/>
+                    <div class="field-hint">Seberapa banyak cahaya bintang berkurang. 10.000 ppm (bagian per sejuta) sama dengan penurunan 1%.</div>
+                  </div>
+                  <div class="field">
+                    <label for="in-pl_rade">Ukuran / Jari-jari Planet <span class="unit">× Bumi (R⊕)</span></label>
+                    <input id="in-pl_rade" name="pl_rade" type="number" step="any" placeholder="Misal: 1.20"/>
+                    <div class="field-hint"><b>1 = seukuran Bumi</b>, ~4 = Neptunus, ~11 = Jupiter.</div>
+                  </div>
+                  <div class="field">
+                    <label for="in-pl_insol">Energi Cahaya yang Diterima <span class="unit">× Bumi (S⊕)</span></label>
+                    <input id="in-pl_insol" name="pl_insol" type="number" step="any" placeholder="Misal: 1.0"/>
+                    <div class="field-hint"><b>1 = setara sinar Matahari di Bumi</b>. Makin besar makin terik.</div>
+                  </div>
+                  <div class="field">
+                    <label for="in-pl_eqt">Perkiraan Suhu Planet <span class="unit">Kelvin (K)</span></label>
+                    <input id="in-pl_eqt" name="pl_eqt" type="number" step="any" placeholder="Misal: 288"/>
+                    <div class="field-hint"><b>255–310 K ≈ nyaman seperti Bumi</b>; &gt;1.000 K sangat panas.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <div class="form-section-head">
+                  <span class="form-section-head-title">2. Sifat Bintang Induk</span>
+                  <span class="small muted">Patokan: Matahari = 5.778 K, jari-jari 1,0 R☉</span>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="in-st_tmag">Tingkat Kecerlangan Bintang (TESS) <span class="unit">magnitudo (mag, ukuran kecerlangan)</span></label>
+                    <input id="in-st_tmag" name="st_tmag" type="number" step="any" placeholder="Misal: 10.50"/>
+                    <div class="field-hint">Angka makin <b>kecil</b> berarti bintang tampak makin <b>terang</b>.</div>
+                  </div>
+                  <div class="field">
+                    <label for="in-st_dist">Jarak dari Bumi <span class="unit">parsek (pc; satuan jarak astronomi)</span></label>
+                    <input id="in-st_dist" name="st_dist" type="number" step="any" placeholder="Misal: 60.0"/>
+                    <div class="field-hint">Satu parsek (pc) kira-kira sama dengan 3,26 tahun cahaya.</div>
+                  </div>
+                  <div class="field">
+                    <label for="in-st_teff">Suhu Permukaan Bintang <span class="unit">Kelvin (K)</span></label>
+                    <input id="in-st_teff" name="st_teff" type="number" step="any" placeholder="Misal: 5778"/>
+                    <div class="field-hint">~3.000 K = bintang merah kecil; ~5.800 K = seperti Matahari.</div>
+                  </div>
+                  <div class="field">
+                    <label for="in-st_logg">Gravitasi Permukaan Bintang (log g, skala logaritmik / log scale) <span class="unit">log g</span></label>
+                    <input id="in-st_logg" name="st_logg" type="number" step="any" placeholder="Misal: 4.44"/>
+                    <div class="field-hint">Matahari ≈ 4,44. Nilai yang lebih rendah (&lt;3,5) sering ditemukan pada bintang raksasa.</div>
+                  </div>
+                  <div class="field">
+                    <label for="in-st_rad">Ukuran Bintang <span class="unit">× Matahari (R☉)</span></label>
+                    <input id="in-st_rad" name="st_rad" type="number" step="any" placeholder="Misal: 1.00"/>
+                    <div class="field-hint"><b>1,0 = sebesar Matahari</b>; 0,2 = bintang katai merah kecil.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <div class="form-section-head">
+                  <span class="form-section-head-title">3. Batas Keyakinan Model</span>
+                </div>
+                <div class="form-grid cols-2">
+                  <div class="field">
+                    <label for="in-threshold">Batas Keyakinan Minimum <span class="unit">0,50 – 0,95</span></label>
+                    <input id="in-threshold" name="threshold" type="number" step="0.01" min="0.50" max="0.95" value="0.60"/>
+                    <div class="field-hint">Jika tingkat keyakinan model berada di bawah angka ini (bawaan <b>0,60 = 60%</b>), hasil akan diberi label <b>Perlu Ditinjau</b> agar lebih aman.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-ghost" type="button" onclick="resetManualForm()">Kosongkan Formulir</button>
+                <button class="btn btn-secondary" type="button" onclick="previewFormIn3D()">Lihat Pratinjau 3D</button>
+                <button class="btn btn-primary" type="submit" id="manual-submit-btn">Analisis Kandidat Sekarang</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- PANE 3: Batch CSV Upload -->
+          <div class="method-pane" id="method-pane-csv">
+            <div class="panel">
+              <div class="explain-box" style="margin-bottom:14px;">
+                <b>Format CSV yang diterima:</b> Cukup miliki minimal satu kolom parameter NASA (seperti <code>pl_orbper</code>, <code>pl_rade</code>, <code>pl_trandep</code>, <code>st_teff</code>, dll.). Ingin mencoba dulu? Klik <b>Unduh Contoh CSV</b> di bawah!
+              </div>
+              <div class="csv-drop" id="csv-drop">
+                <label class="csv-drop-label" for="csv-file">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <span class="csv-drop-title">Pilih berkas CSV atau seret ke kotak ini</span>
+                  <span class="csv-drop-sub">Maksimal 500 baris · Otomatis disimpan ke riwayat dan siap diunduh hasilnya</span>
+                </label>
+                <input type="file" id="csv-file" accept=".csv,text/csv" class="hidden" onchange="updateCSVFileInfo()" />
+                <div class="csv-file-info" id="csv-file-info"></div>
+              </div>
+              <div class="csv-actions">
+                <button class="btn btn-primary" type="button" onclick="uploadCSV()" id="csv-submit-btn">Analisis Semua Baris CSV</button>
+                <button class="btn btn-secondary" type="button" onclick="downloadSampleCSV()">Unduh Contoh CSV</button>
+                <a class="btn btn-accent-3d hidden" id="csv-download" href="#" download>Unduh Hasil Prediksi CSV</a>
+              </div>
+              <div id="csv-result" class="mt-4"></div>
+              <div id="csv-preview" class="mt-4"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAHAP 2B: Hasil Klasifikasi -->
+        <section class="section" id="result-section">
+          <div class="section-head">
+            <div>
+              <div class="section-eyebrow">Tahap 2B · Hasil Analisis &amp; Penjelasan Sederhana</div>
+              <h2>Laporan Klasifikasi &amp; Planet 3D</h2>
+              <div class="section-sub">Setiap kali Anda menekan Analisis, aplikasi menampilkan kesimpulan dengan bahasa sederhana, model planet 3D, jumlah pohon keputusan yang mendukung tiap hasil, dan pemeriksaan berdasarkan fisika.</div>
+            </div>
+          </div>
+          <div id="result-placeholder" class="empty">
+            Belum ada objek yang dianalisis pada sesi ini. Pilih salah satu cara di <b>Tahap 2A</b> di atas (misalnya tab <b>Isi Manual / Contoh Cepat</b> → klik <b>TRAPPIST-1e</b>) lalu tekan <b>Analisis Kandidat Sekarang</b>.
+          </div>
+          <div class="panel hidden" id="result-panel"></div>
+        </section>
+
+        <!-- TAHAP 2C: Riwayat Analisis -->
+        <section class="section" id="history-section">
+          <div class="section-head">
+            <div>
+              <div class="section-eyebrow">Tahap 2C · Arsip Pribadi &amp; Berbagi</div>
+              <h2>Riwayat Analisis Tersimpan</h2>
+              <div class="section-sub">Hasil pemeriksaan dicatat otomatis di riwayat. Pada Vercel, catatan ini bersifat sementara dan dapat hilang saat layanan dimulai ulang. Anda bisa melihat ulang visualisasi 3D, membagikan tautan/kartu PNG, atau mengunduh riwayat dalam format CSV.</div>
+            </div>
+            <div class="section-meta" style="display:flex;gap:8px;align-items:center;">
+              <span class="badge badge-neutral" id="history-count-badge">0</span>
+              <a class="btn btn-secondary btn-sm" href="/api/history/download">Unduh CSV Riwayat</a>
+              <button class="btn btn-ghost btn-sm" type="button" onclick="clearHistory()">Bersihkan Riwayat</button>
+            </div>
+          </div>
+          <div id="history-table"><div class="empty">Belum ada riwayat analisis.</div></div>
+        </section>
+
+        <div class="step-footer">
+          <button class="btn btn-secondary" type="button" onclick="switchPage('archive')">← Kembali ke Langkah 1</button>
+          <button class="btn btn-accent-3d" type="button" onclick="switchPage('studio')">Lanjut ke Langkah 3: Simulasi Planet 3D →</button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LANGKAH 3 · SIMULASI PLANET 3D & EKSPERIMEN FISIKA
+      ========================================================== -->
+      <section class="page" id="page-studio">
+        <div class="page-header">
+          <div class="page-header-main">
+            <div class="page-eyebrow"><span class="step-pill">Langkah 3 dari 5</span><span>Eksplorasi Visual · Laboratorium Fisika 3D</span></div>
+            <h1>Simulasi Planet 3D &amp; Simulasi Bebas</h1>
+            <p>
+              Pilih salah satu planet nyata di bawah, lalu <b>geser pengatur ukuran, suhu, dan bintang</b> untuk melihat secara langsung bagaimana tampilan atmosfer planet dan grafik cahaya bintang berubah!
+            </p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary" type="button" onclick="sendStudioPlanetToForm()">Uji Planet Ini dengan Model</button>
+            <button class="btn btn-accent-3d" type="button" onclick="openPlanetCloseupModal(studioPlanetState)">Layar Penuh 3D</button>
+          </div>
+        </div>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <div class="section-eyebrow">3A · Pilih Planet Referensi</div>
+              <h2>Koleksi Spesimen Eksoplanet Nyata</h2>
+              <div class="section-sub">Klik kartu mana saja untuk memuat planet tersebut ke layar 3D di bawah.</div>
+            </div>
+          </div>
+          <div class="specimen-grid" id="studio-specimen-grid"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <div class="section-eyebrow">3B · Amati 3D &amp; Eksperimen Parameter</div>
+              <h2>Layar 3D Interaktif &amp; Penggeser Fisika</h2>
+            </div>
+          </div>
+          <div class="two-col" style="grid-template-columns:1.25fr .75fr;gap:22px;">
+            <div class="instrument-plate">
+              <div class="instrument-plate-bar">
+                <div class="instrument-plate-title">
+                  <span class="reticle-dot"></span>
+                  <span id="studio-active-title">SIMULASI 3D · TRAPPIST-1e</span>
+                </div>
+                <div class="instrument-controls">
+                  <button class="cam-pill active" type="button" onclick="setStudio3DMode('closeup', this)">Tampilan Dekat</button>
+                  <button class="cam-pill" type="button" onclick="setStudio3DMode('pole', this)">Kutub</button>
+                  <button class="cam-pill" type="button" onclick="setStudio3DMode('compare', this)">vs Bumi</button>
+                  <button class="cam-pill" type="button" onclick="setStudio3DMode('transit', this)">Transit</button>
+                  <button class="cam-pill" type="button" id="studio-grid-toggle" onclick="toggleStudioGraticule(this)">Kisi</button>
+                </div>
+              </div>
+              <div class="viewport-stage tall" id="studio-3d-stage"></div>
+              <div class="transit-strip">
+                <div class="transit-strip-head">
+                  <span>Kurva Cahaya Bintang (Simulasi Langsung)</span>
+                  <span id="studio-transit-readout">Kedalaman Transit: <b>5.180 ppm</b></span>
+                </div>
+                <canvas class="transit-canvas" id="studio-transit-canvas"></canvas>
+              </div>
+            </div>
+
+            <div class="panel" id="studio-sandbox-card">
+              <div class="form-section-head" style="margin-bottom:14px;">
+                <span class="form-section-head-title">Penggeser Fisika (Simulasi Bebas)</span>
+              </div>
+              <p class="small muted" style="margin-bottom:14px;">
+                Ubah nilai di bawah untuk melihat bagaimana ukuran planet, suhu, dan jenis bintang mengubah bentuk dunia 3D serta kedalaman transitnya.
+              </p>
+
+              <div class="stack" style="gap:15px;">
+                <div class="field">
+                  <label>Jari-jari Planet (radius) <span class="unit" id="val-sb-rade">0,92 R⊕</span></label>
+                  <input type="range" class="lab-slider" id="sb-rade" min="0.4" max="18" step="0.1" value="0.92" oninput="onSandboxSliderChange()" />
+                  <div class="field-hint">&lt;1,6 batuan · 1,6–4 berawan tebal · &gt;6 raksasa gas</div>
+                </div>
+
+                <div class="field">
+                  <label>Suhu Permukaan Planet <span class="unit" id="val-sb-eqt">251 K</span></label>
+                  <input type="range" class="lab-slider" id="sb-eqt" min="90" max="2800" step="10" value="251" oninput="onSandboxSliderChange()" />
+                  <div class="field-hint">&lt;180 K es beku · 200–320 K hangat · &gt;1.200 K lava/bara</div>
+                </div>
+
+                <div class="field">
+                  <label>Periode Orbit (1 Tahun Planet) <span class="unit" id="val-sb-orbper">6,1 hari</span></label>
+                  <input type="range" class="lab-slider" id="sb-orbper" min="0.5" max="120" step="0.5" value="6.1" oninput="onSandboxSliderChange()" />
+                </div>
+
+                <div class="field">
+                  <label>Ukuran Bintang Induk <span class="unit" id="val-sb-strad">0,12 R☉</span></label>
+                  <input type="range" class="lab-slider" id="sb-strad" min="0.12" max="2.5" step="0.02" value="0.12" oninput="onSandboxSliderChange()" />
+                  <div class="field-hint">Bintang lebih kecil membuat bayangan transit terlihat lebih dalam.</div>
+                </div>
+
+                <div class="field">
+                  <label>Suhu &amp; Warna Bintang <span class="unit" id="val-sb-steff">2.566 K</span></label>
+                  <input type="range" class="lab-slider" id="sb-steff" min="2500" max="9000" step="50" value="2566" oninput="onSandboxSliderChange()" />
+                  <div class="field-hint">Merah (2.600 K) → Kuning Matahari (5.800 K) → Putih-Biru (8.500 K)</div>
+                </div>
+              </div>
+
+              <div class="explain-box" style="margin-top:16px;margin-bottom:0;" id="studio-edu-explanation">
+                <b>Penjelasan Fisika Planet:</b> Memuat...
+              </div>
+
+              <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+                <button class="btn btn-primary" type="button" style="flex:1;" onclick="sendStudioPlanetToForm()">Kirim untuk Dianalisis (Langkah 2)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="step-footer">
+          <button class="btn btn-secondary" type="button" onclick="switchPage('analysis')">← Kembali ke Langkah 2</button>
+          <button class="btn btn-accent-3d" type="button" onclick="switchPage('edu')">Lanjut ke Langkah 4: Belajar &amp; Kuis →</button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LANGKAH 4 · BELAJAR & KUIS INTERAKTIF
+      ========================================================== -->
+      <section class="page" id="page-edu">
+        <div class="page-header">
+          <div class="page-header-main">
+            <div class="page-eyebrow"><span class="step-pill">Langkah 4 dari 5</span><span>Pahami Ilmu di Baliknya · Tanpa Jargon Rumit</span></div>
+            <h1>Belajar &amp; Kuis Eksoplanet</h1>
+            <p>
+              Baru mengenal astronomi atau pembelajaran mesin? Empat kartu ringkas di bawah menjelaskan bagaimana teleskop NASA menemukan planet nun jauh di sana — diikuti 5 pertanyaan kuis santai untuk menguji pemahaman Anda.
+            </p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary" type="button" onclick="switchPage('studio')">Coba di Simulasi 3D</button>
+            <button class="btn btn-accent-3d" type="button" onclick="switchPage('help')">Buka Pusat Bantuan</button>
+          </div>
+        </div>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <div class="section-eyebrow">4A · Materi Ringkas</div>
+              <h2>4 Konsep Dasar Berburu Eksoplanet</h2>
+            </div>
+          </div>
+
+          <div class="edu-grid" id="edu-modules-grid">
+            <article class="edu-card">
+              <span class="edu-card-tag">Konsep 01 · Cara Mendeteksi Planet</span>
+              <h3>Metode Transit (planet melintas di depan bintang): Mengukur "Gerhana Mini"</h3>
+              <p>
+                Planet di luar Tata Surya terlalu jauh dan redup untuk difoto langsung. Teleskop NASA TESS mengamati kecerahan ribuan bintang terus-menerus. Ketika planet melintas tepat di depan bintangnya, cahaya bintang meredup sedikit secara berulang.
+              </p>
+              <div class="formula-box">
+                Kedalaman Redupan ≈ (Ukuran Planet ÷ Ukuran Bintang)²
+              </div>
+              <p>
+                Bumi yang melintas di depan Matahari hanya mengurangi cahaya sekitar <b>84 ppm (0,0084%)</b> — seperti seekor nyamuk melintas di depan lampu sorot!
+              </p>
+              <button class="btn btn-secondary btn-sm" type="button" onclick="loadSpecimenAndOpenStudio('trappist1e','transit')">Lihat Animasi Transit di Simulasi 3D</button>
+            </article>
+
+            <article class="edu-card">
+              <span class="edu-card-tag">Konsep 02 · Jenis-Jenis Dunia Baru</span>
+              <h3>Dari Planet Batuan sampai Jupiter Panas</h3>
+              <p>
+                Berdasarkan jari-jari (radius) dalam satuan Bumi (R⊕), astronom mengelompokkan planet menjadi empat kelompok utama:
+              </p>
+              <div class="formula-box">
+                &lt; 1,6 R⊕ : Planet Batuan (Mirip Bumi)<br>
+                1,6 – 2,2 R⊕ : Super-Bumi (Batuan besar)<br>
+                2,2 – 4,5 R⊕ : Mini-Neptunus (Selubung gas/uap)<br>
+                &gt; 4,5 R⊕ : Raksasa Gas (Mirip Saturnus/Jupiter)
+              </div>
+              <p>
+                Anda bisa menggeser ukuran dan suhu di <b>Simulasi 3D</b> untuk melihat langsung perubahan wujud keempat jenis planet ini.
+              </p>
+              <button class="btn btn-secondary btn-sm" type="button" onclick="loadSpecimenAndOpenStudio('wasp12b','compare')">Bandingkan Raksasa Gas vs Bumi</button>
+            </article>
+
+            <article class="edu-card">
+              <span class="edu-card-tag">Konsep 03 · Hati-Hati Sinyal Palsu!</span>
+              <h3>Mengapa Tidak Semua Redupan Itu Planet?</h3>
+              <p>
+                Kadang-kadang dua bintang yang saling mengorbit dapat saling menutupi. Peristiwa ini disebut bintang ganda gerhana (eclipsing binary). Cahayanya bisa tampak seperti transit planet, tetapi penurunannya biasanya jauh lebih dalam atau membentuk kurva tajam seperti huruf "V".
+              </p>
+              <div class="formula-box">
+                Pemeriksaan Fisika = Membandingkan kedalaman cahaya terukur dengan perkiraan rumus ukuran planet
+              </div>
+              <p>
+                Karena itu, aplikasi ini menggunakan <b>model pembelajaran mesin (machine learning) dengan 400 pohon keputusan</b> dan <b>pemeriksaan fisika otomatis</b> untuk membantu mengenali sinyal yang mungkin bukan berasal dari planet.
+              </p>
+              <button class="btn btn-secondary btn-sm" type="button" onclick="switchPage('analysis');switchInputMethod('manual');applyPresetToForm('kepler16b')">Coba Contoh Planet di Langkah 2</button>
+            </article>
+
+            <article class="edu-card">
+              <span class="edu-card-tag">Konsep 04 · Cara Kerja Model Aplikasi Ini</span>
+              <h3>400 Pohon Keputusan (Random Forest)</h3>
+              <p>
+                Bayangkan 400 "asisten astronom" yang masing-masing mempelajari contoh dari katalog NASA. Saat Anda memasukkan data kandidat baru, setiap pohon keputusan memberikan suara: <b>Mirip Planet</b> atau <b>Mirip Positif Palsu</b>. Gabungan suara itu menjadi hasil model Random Forest (hutan acak).
+              </p>
+              <div class="formula-box">
+                Perkiraan model = Persentase kesepakatan 400 pohon keputusan. Angka ini membantu membaca hasil, tetapi bukan jaminan bahwa objek tersebut benar-benar planet.
+              </div>
+              <p>
+                Semua ukuran kinerja model—seperti Akurasi, Presisi, Recall (daya tangkap), dan Tabel Perbandingan Hasil (confusion matrix, tabel jumlah tebakan benar dan salah)—ditampilkan di <b>Langkah 1</b>.
+              </p>
+              <button class="btn btn-secondary btn-sm" type="button" onclick="switchPage('archive')">Lihat Laporan Kinerja Model di Langkah 1</button>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <div class="section-eyebrow">4B · Kuis Santai (5 Soal)</div>
+              <h2>Uji Pemahaman Anda</h2>
+              <div class="section-sub">Pilih satu jawaban pada tiap soal untuk langsung melihat penjelasan singkatnya.</div>
+            </div>
+            <div class="section-meta" style="display:flex;gap:8px;align-items:center;">
+              <span class="badge badge-planet" id="quiz-score-badge">Skor: 0 / 5</span>
+              <button class="btn btn-secondary btn-sm" type="button" onclick="resetQuiz()">Ulangi Kuis</button>
+            </div>
+          </div>
+          <div id="edu-quiz-container" class="stack"></div>
+        </section>
+
+        <div class="step-footer">
+          <button class="btn btn-secondary" type="button" onclick="switchPage('studio')">← Kembali ke Langkah 3</button>
+          <button class="btn btn-accent-3d" type="button" onclick="switchPage('help')">Lanjut ke Langkah 5: Pusat Bantuan →</button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LANGKAH 5 · PUSAT BANTUAN (PANDUAN &amp; PERTANYAAN UMUM)
+      ========================================================== -->
+      <section class="page" id="page-help">
+        <div class="page-header">
+          <div class="page-header-main">
+            <div class="page-eyebrow"><span class="step-pill">Langkah 5 dari 5</span><span>Pusat Bantuan &amp; Kamus Data Lengkap</span></div>
+            <h1>Pusat Bantuan Aplikasi</h1>
+            <p>
+              Semua informasi lengkap tentang cara memakai setiap tombol, arti seluruh angka dan parameter fisika, cara membaca laporan kinerja model, penggunaan QR/berbagi, serta solusi kendala tersedia di halaman ini.
+            </p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-accent-3d" id="help-replay-tour-btn" type="button" onclick="startInteractiveTutorial(0)">▶ Ulangi Panduan Interaktif</button>
+          </div>
+        </div>
+
+        <div class="help-hero-bar">
+          <div>
+            <h3>Ingin melihat panah penunjuk ke setiap tombol lagi?</h3>
+            <p>Panduan interaktif ini akan membawa Anda dari Langkah 1 hingga Langkah 5 sambil menyorot tombol yang perlu ditekan.</p>
+          </div>
+          <button class="btn btn-accent-3d" type="button" onclick="startInteractiveTutorial(0)">Mulai Panduan Interaktif</button>
+        </div>
+
+        <div class="help-group-title" style="margin-top:4px;">Alur Penggunaan Aplikasi (Dari Awal Sampai Selesai)</div>
+        <div class="help-roadmap">
+          <div class="help-road-card">
+            <span class="help-road-num">1</span>
+            <div class="help-road-title">Siapkan Data &amp; Model</div>
+            <div class="help-road-desc">Buka <b>Langkah 1</b>. Jika status belum siap, klik <b>Perbarui Data NASA</b> di pojok kanan atas.</div>
+          </div>
+          <div class="help-road-card">
+            <span class="help-road-num">2</span>
+            <div class="help-road-title">Masukkan Kandidat</div>
+            <div class="help-road-desc">Di <b>Langkah 2</b>, pilih 1 cara: <b>Cari TIC/QR</b>, <b>Manual/Contoh Cepat</b>, atau <b>Unggah CSV</b>.</div>
+          </div>
+          <div class="help-road-card">
+            <span class="help-road-num">3</span>
+            <div class="help-road-title">Baca Hasil &amp; 3D</div>
+            <div class="help-road-desc">Lihat kesimpulan bahasa mudah, jumlah pohon keputusan yang memilih setiap hasil, cek fisika, dan putar planetnya dalam 3D.</div>
+          </div>
+          <div class="help-road-card">
+            <span class="help-road-num">4</span>
+            <div class="help-road-title">Eksplor &amp; Belajar</div>
+            <div class="help-road-desc">Uji skenario fisika di <b>Simulasi 3D (Langkah 3)</b> dan jawab kuis singkat di <b>Langkah 4</b>.</div>
+          </div>
+          <div class="help-road-card">
+            <span class="help-road-num">5</span>
+            <div class="help-road-title">Simpan &amp; Bagikan</div>
+            <div class="help-road-desc">Bagikan tautan planet, kode QR, atau unduh Kartu PNG &amp; laporan CSV dari riwayat analisis.</div>
+          </div>
+        </div>
+
+        <div class="help-search-wrap">
+          <input id="help-search" class="help-search" type="search" placeholder="Ketik topik yang ingin dicari... (misalnya: QR, TIC, CSV, ppm, Brier, kendala, berbagi, 3D)" oninput="filterHelp(this.value)" />
+          <button class="btn btn-secondary btn-sm" type="button" onclick="toggleAllHelp(true)">Buka Semua</button>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="toggleAllHelp(false)">Tutup Semua</button>
+        </div>
+
+        <div id="help-container">
+          <div class="help-group">
+            <div class="help-group-title">1 · Cara Menggunakan Setiap Fitur Aplikasi</div>
+            <div class="help-list">
+              <details class="help-item" open>
+                <summary>Apa yang harus saya klik pertama kali saat membuka aplikasi ini?</summary>
+                <div class="help-answer">
+                  <ol>
+                    <li>Lihat kotak <b>Status Kesiapan</b> di bagian atas <b>Langkah 1 (Persiapan &amp; Status Model)</b>.</li>
+                    <li>Jika tertulis <b>Model siap digunakan</b>, Anda bisa langsung klik <b>Lanjut ke Analisis →</b>.</li>
+                    <li>Jika tertulis <b>Model Belum Dilatih</b>, klik tombol <b>Perbarui Data NASA</b> di pojok kanan atas dan ikuti indikator proses hingga selesai. Lama proses bergantung pada koneksi internet dan layanan data NASA.</li>
+                    <li>Masuk ke <b>Langkah 2 (Analisis Kandidat)</b>, pilih tab <b>Isi Manual / Contoh Cepat</b>, klik <b>TRAPPIST-1e</b> lalu tekan <b>Analisis Kandidat Sekarang</b> untuk langsung melihat hasilnya!</li>
+                  </ol>
+                </div>
+              </details>
+
+              <details class="help-item">
+                <summary>Apa itu nomor TIC dan bagaimana cara mencari bintang atau memindai kode QR?</summary>
+                <div class="help-answer">
+                  <p>Di <b>Langkah 2 → Cara 1 (Cari Nomor TIC / Pindai Kode QR)</b>:</p>
+                  <ul>
+                    <li><b>Ketik manual:</b> Masukkan angka TIC seperti <code>25155310</code> atau <code>307210830</code> (bisa banyak sekaligus, pisahkan dengan koma atau baris baru), lalu klik <b>Cari Objek</b>.</li>
+                    <li><b>Pindai QR Kamera:</b> Klik <b>Pindai QR TIC</b>, izinkan akses kamera peramban, lalu arahkan kode QR yang berisi nomor TIC ke kotak pindai.</li>
+                    <li><b>Pindai QR dari Gambar:</b> Jika tidak memakai kamera, pindah ke tab <b>Unggah Gambar QR</b> lalu pilih foto/tangkapan layar kode QR.</li>
+                    <li>Pada tabel hasil pencarian, Anda bisa memilih <b>3D</b> (melihat visualisasi), <b>Isi Formulir</b> (memindahkan angka ke formulir), atau <b>Analisis</b> (langsung menjalankan klasifikasi dengan model).</li>
+                  </ul>
+                </div>
+              </details>
+
+              <details class="help-item">
+                <summary>Bagaimana cara menganalisis banyak objek sekaligus lewat berkas CSV?</summary>
+                <div class="help-answer">
+                  <ol>
+                    <li>Buka <b>Langkah 2 → Cara 3 (Unggah Berkas CSV, yaitu tabel teks dengan kolom data yang dipisahkan koma)</b>.</li>
+                    <li>Jika ingin melihat format yang benar, klik <b>Unduh Contoh CSV</b> terlebih dahulu.</li>
+                    <li>Seret berkas <code>.csv</code> Anda (hingga 500 baris) ke kotak unggah, lalu klik <b>Analisis Semua Baris CSV</b>.</li>
+                    <li>Aplikasi menampilkan ringkasan hasil klasifikasi serta tombol <b>Unduh Hasil Prediksi CSV</b>.</li>
+                  </ol>
+                </div>
+              </details>
+
+              <details class="help-item">
+                <summary>Bagaimana cara mengontrol Simulasi Planet 3D dan kamera 3D?</summary>
+                <div class="help-answer">
+                  <ul>
+                    <li><b>Putar planet 360°:</b> Klik dan seret (atau geser dengan jari di ponsel) di dalam layar hitam 3D.</li>
+                    <li><b>Perbesar/perkecil tampilan (zoom):</b> Putar roda tetikus atau tekan tombol <b>+</b>, <b>−</b>, dan <b>↺</b> (kembalikan ke tampilan awal) di pojok kanan bawah layar 3D.</li>
+                    <li><b>Mode Kamera:</b> Gunakan tombol <b>Tampilan Dekat</b>, <b>Kutub</b>, <b>Bandingkan Bumi</b> (menampilkan bola Bumi di sebelah planet untuk skala nyata), <b>Transit</b> (animasi gerhana mini), dan <b>Kisi</b>.</li>
+                    <li><b>Penggeser simulasi:</b> Di <b>Langkah 3</b>, ubah jari-jari (radius) planet, suhu, periode orbit, atau ukuran bintang induk. Perhatikan perubahan tampilan planet dan grafik cahaya. Klik <b>Kirim untuk Dianalisis (Langkah 2)</b> untuk menguji planet yang Anda buat!</li>
+                  </ul>
+                </div>
+              </details>
+
+              <details class="help-item">
+                <summary>Bagaimana cara membagikan hasil planet, kode QR, dan Kartu PNG?</summary>
+                <div class="help-answer">
+                  <p>Klik tombol <b>Bagikan</b> dari laporan hasil analisis, tabel <b>Riwayat Analisis</b>, atau jendela <b>Tampilan Dekat 3D</b>:</p>
+                  <ul>
+                    <li>Sistem membuat tautan unik <code>/share/...</code> yang dapat dibuka orang lain untuk melihat visualisasi 3D dan hasil analisis Anda, selama data berbagi masih tersedia di penyimpanan aplikasi.</li>
+                    <li>Anda dapat menambahkan catatan observasi, menyalin tautan, membagikan ke WhatsApp/Telegram/X/Email, mengunduh <b>Kode QR PNG</b>, atau mengunduh <b>Kartu Planet PNG</b>.</li>
+                    <li><b>PNG</b> adalah format berkas gambar. <b>JSON</b> adalah format data terstruktur yang dapat dibuka atau diproses kembali dengan perangkat lunak lain.</li>
+                  </ul>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <div class="help-group">
+            <div class="help-group-title">2 · Kamus Parameter &amp; Satuan (Bahasa Mudah Dipahami)</div>
+            <div class="help-list">
+              <details class="help-item" open>
+                <summary>Daftar lengkap 11 angka input planet &amp; bintang beserta patokan Bumi/Matahari</summary>
+                <div class="help-answer">
+                  <p>Anda <b>tidak wajib mengisi semuanya</b>; kolom yang kosong akan diisi otomatis dengan nilai tengah (median, angka di posisi tengah setelah data diurutkan) dari katalog NASA (dan dicatat di laporan). Berikut arti setiap kolom. TESS adalah singkatan dari <i>Transiting Exoplanet Survey Satellite</i>, satelit NASA yang mengamati perubahan cahaya bintang untuk mencari kandidat planet di luar Tata Surya.</p>
+                  <div class="help-table-wrap">
+                    <table class="help-table">
+                      <thead>
+                        <tr><th>Nama Parameter</th><th>Kode Kolom</th><th>Satuan</th><th>Patokan Mudah</th><th>Arti Sederhana</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td>Periode Orbit</td><td><code>pl_orbper</code></td><td>hari</td><td>Bumi = 365 hari</td><td>Waktu yang dibutuhkan planet untuk mengelilingi bintang induknya satu kali.</td></tr>
+                        <tr><td>Durasi Transit</td><td><code>pl_trandurh</code></td><td>jam</td><td>Umumnya 1–8 jam</td><td>Lama penurunan cahaya bintang ketika planet melintas tepat di depannya.</td></tr>
+                        <tr><td>Kedalaman Transit</td><td><code>pl_trandep</code></td><td>ppm</td><td>10.000 ppm = 1%</td><td>Seberapa besar penurunan cahaya bintang saat planet melintas. ppm berarti bagian per sejuta (parts per million).</td></tr>
+                        <tr><td>Ukuran / Jari-jari Planet</td><td><code>pl_rade</code></td><td>R⊕ (× Bumi)</td><td>Bumi = 1, Jupiter = 11</td><td>Perbandingan jari-jari (radius) planet dengan jari-jari Bumi.</td></tr>
+                        <tr><td>Fluks / Energi Cahaya</td><td><code>pl_insol</code></td><td>S⊕ (× Bumi)</td><td>Bumi = 1</td><td>Banyaknya sinar bintang yang diterima planet dibanding Bumi menerima Matahari.</td></tr>
+                        <tr><td>Perkiraan Suhu Kesetimbangan</td><td><code>pl_eqt</code></td><td>Kelvin (K)</td><td>273 K = 0 °C</td><td>Perkiraan suhu planet berdasarkan energi dari bintang. Angka ini belum memperhitungkan cuaca atau efek atmosfer secara lengkap (250–310 K ≈ hangat).</td></tr>
+                        <tr><td>Tingkat Kecerlangan TESS (magnitudo)</td><td><code>st_tmag</code></td><td>mag</td><td>Makin kecil makin terang</td><td>Ukuran kecerlangan bintang menurut skala magnitudo yang digunakan misi TESS. Angka yang lebih kecil berarti bintang tampak lebih terang.</td></tr>
+                        <tr><td>Jarak Bintang</td><td><code>st_dist</code></td><td>parsek (pc; satuan jarak astronomi)</td><td>1 pc ≈ 3,26 th cahaya</td><td>Jarak sistem bintang tersebut dari Tata Surya kita.</td></tr>
+                        <tr><td>Suhu Bintang</td><td><code>st_teff</code></td><td>Kelvin (K)</td><td>Matahari = 5.778 K</td><td>Menentukan warna bintang: ~3.000 K merah, ~5.800 K kuning, &gt;7.500 K putih-biru.</td></tr>
+                        <tr><td>Gravitasi Permukaan Bintang (log g, skala logaritmik / log scale)</td><td><code>st_logg</code></td><td>log g</td><td>Matahari = 4,44</td><td>Ukuran gravitasi di permukaan bintang (surface gravity) dalam skala logaritmik (log scale, skala untuk angka dengan rentang sangat lebar). Bintang raksasa umumnya memiliki nilai lebih rendah.</td></tr>
+                        <tr><td>Ukuran / Jari-jari Bintang</td><td><code>st_rad</code></td><td>R☉ (× Matahari)</td><td>Matahari = 1</td><td>Perbandingan jari-jari bintang terhadap jari-jari Matahari.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </details>
+
+              <details class="help-item">
+                <summary>Apa arti 4 parameter turunan (hasil hitung otomatis) yang dibuat aplikasi?</summary>
+                <div class="help-answer">
+                  <ul>
+                    <li><code>radius_ratio_catalog</code> (rasio jari-jari planet terhadap bintang): Perbandingan ukuran planet dengan ukuran bintang induknya.</li>
+                    <li><code>expected_transit_depth_ppm</code> (perkiraan kedalaman transit): Perkiraan penurunan cahaya bintang berdasarkan perbandingan jari-jari planet dan bintang, yaitu (Rₚ/R★)².</li>
+                    <li><code>relative_depth_discrepancy</code> (selisih relatif kedalaman): Membandingkan penurunan cahaya yang terukur dengan perkiraan. Selisih besar dapat menjadi petunjuk adanya gangguan sinyal atau bintang ganda.</li>
+                    <li><code>duration_fraction</code> (proporsi durasi transit): Perbandingan lama transit dengan waktu yang dibutuhkan planet untuk menyelesaikan satu putaran orbit.</li>
+                  </ul>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <div class="help-group">
+            <div class="help-group-title">3 · Cara Membaca Hasil Analisis &amp; Laporan Kinerja Model</div>
+            <div class="help-list">
+              <details class="help-item">
+                <summary>Apa arti 3 status hasil klasifikasi (Mirip Planet, Mirip Positif Palsu, Perlu Ditinjau)?</summary>
+                <div class="help-answer">
+                  <ul>
+                    <li><b>Mirip Planet (Hijau Zaitun):</b> Pola data kandidat sangat mirip dengan planet terkonfirmasi NASA dan tingkat keyakinan model melewati batas yang ditentukan.</li>
+                    <li><b>Mirip Positif Palsu (false positive, Merah Bata):</b> Pola data lebih mirip gangguan sinyal atau bintang ganda gerhana, bukan planet sungguhan.</li>
+                    <li><b>Perlu Ditinjau (needs review, Ungu Garis Putus):</b> model belum cukup yakin, terlalu banyak kolom data kosong (&gt;35%), atau objek berada jauh di luar pola data latih. Artinya diperlukan pemeriksaan astronom lebih lanjut.</li>
+                  </ul>
+                </div>
+              </details>
+
+              <details class="help-item">
+                <summary>Apa arti Akurasi, Presisi, Recall (daya tangkap), Skor F1, ROC AUC, dan Skor Brier pada Langkah 1?</summary>
+                <div class="help-answer">
+                  <div class="help-table-wrap">
+                    <table class="help-table">
+                      <thead><tr><th>Metrik</th><th>Arti Bahasa Sehari-hari</th><th>Nilai Ideal</th></tr></thead>
+                      <tbody>
+                        <tr><td>Akurasi</td><td>Persentase seluruh hasil klasifikasi model yang benar dari seluruh data uji.</td><td>Mendekati 100%</td></tr>
+                        <tr><td>Akurasi Seimbang</td><td>Rata-rata ketepatan pada kelompok planet dan bukan planet secara adil.</td><td>Mendekati 100%</td></tr>
+                        <tr><td>Presisi</td><td>Dari semua objek yang ditandai model sebagai "Mirip Planet", berapa persen yang benar-benar planet.</td><td>Mendekati 100%</td></tr>
+                        <tr><td>Recall (kemampuan menemukan sebanyak mungkin planet)</td><td>Dari seluruh planet pada data uji, berapa persen yang berhasil ditemukan oleh model.</td><td>Mendekati 100%</td></tr>
+                        <tr><td>Skor F1 Makro (macro F1-score)</td><td>Nilai gabungan yang menyeimbangkan Presisi dan Recall (daya tangkap) pada kedua kelompok.</td><td>Mendekati 100%</td></tr>
+                        <tr><td>ROC AUC (Area Under the ROC Curve; luas area di bawah kurva ROC)</td><td>Mengukur kemampuan model membedakan planet dari sinyal bukan planet pada berbagai ambang keyakinan. Nilai 0,50 setara tebakan acak; makin mendekati 1 makin baik.</td><td>&gt; 0,85 umumnya baik</td></tr>
+                        <tr><td>Presisi Rata-rata (average precision)</td><td>Menilai apakah kandidat yang benar-benar planet berada di urutan atas saat hasil diurutkan berdasarkan skor model.</td><td>Mendekati 100%</td></tr>
+                        <tr><td>Skor Brier (Brier score)</td><td>Mengukur seberapa dekat perkiraan peluang model dengan hasil sebenarnya. Makin kecil kesalahannya, makin baik.</td><td>Mendekati 0 (makin kecil makin baik)</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </details>
+
+              <details class="help-item">
+                <summary>Apa arti Skor Silhouette, ARI, NMI, dan "Objek Arsip Terdekat" pada laporan?</summary>
+                <div class="help-answer">
+                  <ul>
+                    <li><b>Skor Silhouette (ukuran seberapa jelas kelompok terpisah, -1 sampai +1):</b> Menilai apakah objek dalam satu kelompok (cluster, kelompok berdasarkan kemiripan) memang mirip satu sama lain dan berbeda dari kelompok lain. Nilai yang lebih mendekati +1 menunjukkan pemisahan yang lebih jelas.</li>
+                    <li><b>ARI (Adjusted Rand Index, ukuran kesamaan kelompok) dan NMI (Normalized Mutual Information, ukuran kesamaan informasi):</b> Membandingkan hasil pengelompokan berdasarkan sifat fisik dengan status pada katalog NASA. Keduanya hanya untuk evaluasi, bukan bukti bahwa kandidat adalah planet.</li>
+                    <li><b>Objek Arsip Terdekat:</b> Menampilkan 5 objek nyata dari katalog NASA yang angka fisiknya paling mirip dengan kandidat Anda. Semakin kecil angka jarak, semakin mirip karakteristiknya.</li>
+                  </ul>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <div class="help-group">
+            <div class="help-group-title">4 · Solusi Kendala Umum &amp; Batasan Ilmiah</div>
+            <div class="help-list">
+              <details class="help-item">
+                <summary>Pembaruan data NASA gagal atau berjalan lambat — apa yang harus dilakukan?</summary>
+                <div class="help-answer">
+                  <ol>
+                    <li>Klik tombol <b>Periksa Koneksi</b> di bilah atas untuk memeriksa apakah layanan data NASA TAP sedang mengalami gangguan atau pembatasan akses.</li>
+                    <li>Jika sebelumnya data berhasil dimuat pada proses server yang sama, aplikasi mungkin masih dapat menggunakan salinan sementara tersebut. Pada Vercel, penyimpanan sementara tidak dijamin tetap ada setelah fungsi dimulai ulang.</li>
+                    <li>Coba klik <b>Perbarui Data NASA</b> kembali beberapa menit kemudian saat koneksi stabil.</li>
+                  </ol>
+                </div>
+              </details>
+
+              <details class="help-item">
+                <summary>Kamera untuk memindai kode QR tidak muncul atau tidak diizinkan oleh peramban?</summary>
+                <div class="help-answer">
+                  <ul>
+                    <li>Pilih <b>Izinkan</b> saat peramban meminta akses kamera. Pastikan kamera tidak sedang digunakan aplikasi lain.</li>
+                    <li>Untuk memakai kamera melalui internet, peramban memerlukan koneksi aman (HTTPS). Saat menguji di komputer sendiri, alamat <code>localhost</code> juga dapat digunakan.</li>
+                    <li>Alternatif cepat: pilih tab <b>Unggah Gambar QR</b> pada jendela Pindai QR.</li>
+                  </ul>
+                </div>
+              </details>
+
+              <details class="help-item">
+                <summary>Apakah hasil aplikasi ini merupakan konfirmasi resmi penemuan planet?</summary>
+                <div class="help-answer">
+                  <p>
+                    <b>Bukan.</b> Aplikasi ini adalah <b>alat bantu riset, penyaringan awal, dan pembelajaran sains</b> berdasarkan data tabel NASA TESS. Hasilnya bukan pengesahan resmi bahwa suatu objek adalah eksoplanet. Konfirmasi ilmiah masih memerlukan analisis kurva cahaya (light curve) secara lengkap, pengukuran gerak bintang melalui spektroskopi kecepatan radial (radial-velocity spectroscopy), dan pencitraan resolusi tinggi (high-resolution imaging).
+                  </p>
+                  <div class="help-note">
+                    <b>Sumber Data:</b> Katalog <code>toi</code> (TESS Objects of Interest, yaitu objek yang perlu ditinjau dari misi TESS) dan <code>pscomppars</code> (Planetary Systems Composite Parameters, yaitu kumpulan parameter sistem planet) dari NASA Exoplanet Archive. Data diambil melalui layanan TAP (Table Access Protocol, protokol untuk mengambil data tabel).
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <div id="help-empty" class="help-empty">Tidak ditemukan topik bantuan yang cocok dengan kata kunci tersebut.</div>
+
+        <div class="step-footer">
+          <button class="btn btn-secondary" type="button" onclick="switchPage('edu')">← Kembali ke Langkah 4</button>
+          <button class="btn btn-primary" type="button" onclick="switchPage('archive')">Kembali ke Langkah 1 (Beranda)</button>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="closeup-modal" id="planet-closeup-modal" aria-hidden="true">
+  <div class="closeup-dialog" role="dialog" aria-modal="true" aria-labelledby="closeup-modal-title">
+    <div class="closeup-dialog-head">
+      <div>
+        <div class="section-eyebrow" style="margin-bottom:2px;">PENGAMATAN DEKAT PLANET 3D</div>
+        <h2 id="closeup-modal-title" style="font-family:var(--font-serif);font-size:22px;font-weight:400;color:#2b2730;">Tampilan Dekat Planet</h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="btn btn-accent-3d btn-sm" onclick="openSharePlanetModal(modalPlanetState)">Bagikan Planet</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="openModalPlanetInSandbox()">Buka di Simulasi 3D</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="closePlanetCloseupModal()">Tutup</button>
+      </div>
+    </div>
+    <div class="closeup-dialog-body">
+      <div id="modal-shared-banner" class="hidden"></div>
+      <div class="instrument-plate">
+        <div class="instrument-plate-bar">
+          <div class="instrument-plate-title">
+            <span class="reticle-dot"></span>
+            <span>PENGATUR TAMPILAN PLANET 3D</span>
+          </div>
+          <div class="instrument-controls" id="modal-3d-modes">
+            <button type="button" class="cam-pill active" onclick="setModal3DMode('closeup', this)">Tampilan Dekat Permukaan</button>
+            <button type="button" class="cam-pill" onclick="setModal3DMode('pole', this)">Kutub &amp; Atmosfer</button>
+            <button type="button" class="cam-pill" onclick="setModal3DMode('compare', this)">Bandingkan Bumi</button>
+            <button type="button" class="cam-pill" onclick="setModal3DMode('transit', this)">Orbit &amp; Transit</button>
+            <button type="button" class="cam-pill" onclick="toggleModalGraticule(this)">Kisi</button>
+          </div>
+        </div>
+        <div class="viewport-stage" id="modal-3d-stage"></div>
+        <div class="transit-strip">
+          <div class="transit-strip-head">
+            <span>Grafik Perubahan Cahaya Saat Transit</span>
+            <span id="modal-transit-readout">Kedalaman Transit: <b>—</b></span>
+          </div>
+          <canvas class="transit-canvas" id="modal-transit-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="closeup-telemetry" id="modal-closeup-telemetry"></div>
+      <div id="modal-closeup-notes" style="margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ QR SCANNER MODAL (SEARCH TIC ID) ============ -->
+<div class="closeup-modal" id="qr-scanner-modal" aria-hidden="true">
+  <div class="closeup-dialog" style="max-width:680px;" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="closeup-dialog-head">
+      <div>
+        <div class="section-eyebrow" style="margin-bottom:2px;">PEMINDAI KODE QR NOMOR TIC</div>
+        <h2 id="qr-modal-title" style="font-family:var(--font-serif);font-size:22px;font-weight:400;color:#2b2730;">Pindai QR untuk Pencarian TIC ID</h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeQRScannerModal()">Tutup</button>
+      </div>
+    </div>
+    <div class="closeup-dialog-body">
+      <div class="qr-mode-tabs">
+        <button type="button" class="btn btn-primary btn-sm" id="qr-tab-camera" onclick="switchQRMode('camera')">Kamera Langsung</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="qr-tab-file" onclick="switchQRMode('file')">Unggah Gambar QR</button>
+        <label class="qr-auto-check" style="margin-left:auto;">
+          <input type="checkbox" id="qr-auto-search" checked />
+          <span>Otomatis cari TIC setelah terbaca</span>
+        </label>
+      </div>
+
+      <div id="qr-camera-pane">
+        <div class="qr-camera-bar">
+          <select id="qr-camera-select" aria-label="Pilih kamera" onchange="restartQRCamera()"></select>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="qr-start-btn" onclick="startQRCamera()">Mulai Kamera</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="qr-stop-btn" onclick="stopQRCamera()">Hentikan</button>
+          </div>
+        </div>
+        <div class="qr-viewport-wrap">
+          <div id="qr-reader"></div>
+        </div>
+      </div>
+
+      <div id="qr-file-pane" class="hidden">
+        <div class="qr-file-drop" id="qr-file-drop">
+          <input type="file" id="qr-image-input" accept="image/*" hidden onchange="scanQRFromFile(this.files && this.files[0])" />
+          <label for="qr-image-input" class="csv-drop-label">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="14" y="3" width="7" height="7" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="3" y="14" width="7" height="7" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M14 14H17V17H14ZM18 18H21V21H18Z" fill="currentColor"/>
+            </svg>
+            <div class="csv-drop-title">Pilih atau letakkan gambar kode QR di sini</div>
+            <div class="csv-drop-sub">Format PNG / JPG / WebP · Mendukung TIC ID murni, "TIC 261136712", JSON, atau QR kartu berbagi</div>
+          </label>
+        </div>
+      </div>
+
+      <div id="qr-scan-status" class="qr-scan-status">Siap memindai. Arahkan kamera ke kode QR TIC atau unggah gambar QR.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SHARE PLANET MODAL (FROM HISTORY / 3D / REPORT) ============ -->
+<div class="closeup-modal" id="share-planet-modal" aria-hidden="true">
+  <div class="closeup-dialog" style="max-width:860px;" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="closeup-dialog-head">
+      <div>
+        <div class="section-eyebrow" style="margin-bottom:2px;">BAGIKAN PLANET · TAUTAN, QR &amp; KARTU PNG</div>
+        <h2 id="share-modal-title" style="font-family:var(--font-serif);font-size:22px;font-weight:400;color:#2b2730;">Bagikan Planet</h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeSharePlanetModal()">Tutup</button>
+      </div>
+    </div>
+    <div class="closeup-dialog-body">
+      <div class="share-layout">
+        <div class="stack">
+          <div class="share-summary-card" id="share-planet-summary"></div>
+
+          <div class="form-section" style="margin-bottom:0;padding:15px 17px;">
+            <div class="form-section-head" style="margin-bottom:12px;padding-bottom:8px;">
+              <span class="form-section-head-title">Tautan Berbagi &amp; Catatan Pengirim</span>
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+              <label for="share-note-input">Catatan Observasi (opsional)</label>
+              <div class="share-link-row" style="margin-top:0;">
+                <input id="share-note-input" type="text" maxlength="240" placeholder="Contoh: Kandidat menarik di zona layak huni!"/>
+                <button type="button" class="btn btn-secondary btn-sm" style="height:auto;" id="share-save-note-btn" onclick="regenerateShareWithNote()">Simpan</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="share-url-input">Tautan Langsung Planet 3D</label>
+              <div class="share-link-row">
+                <input id="share-url-input" type="text" readonly value="Membuat tautan…" />
+                <button type="button" class="btn btn-primary btn-sm" style="height:auto;" onclick="copyShareLink()">Salin Tautan</button>
+              </div>
+              <div class="field-hint">Siapa pun yang membuka tautan ini dapat langsung melihat visualisasi Tampilan Dekat 3D, kurva transit, dan hasil klasifikasi planet ini.</div>
+            </div>
+
+            <div class="share-channels">
+              <button type="button" class="btn btn-accent-3d btn-sm" id="share-native-btn" onclick="triggerNativeShare()">Bagikan Sistem</button>
+              <a class="btn btn-secondary btn-sm" id="share-wa-link" target="_blank" rel="noopener">WhatsApp</a>
+              <a class="btn btn-secondary btn-sm" id="share-tg-link" target="_blank" rel="noopener">Telegram</a>
+              <a class="btn btn-secondary btn-sm" id="share-x-link" target="_blank" rel="noopener">X / Twitter</a>
+              <a class="btn btn-secondary btn-sm" id="share-mail-link">Email</a>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="copyShareSummaryText()">Salin Teks</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="downloadShareCardPNG()">Unduh Kartu PNG</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="share-qr-plate">
+          <div class="section-eyebrow" style="margin-bottom:0;">KODE QR PLANET &amp; TIC</div>
+          <div class="share-qr-box" id="share-qr-container"></div>
+          <div class="mono small muted" id="share-qr-caption" style="font-size:10px;line-height:1.5;">
+            Pindai QR ini untuk membuka tampilan 3D planet atau mencari TIC ID secara otomatis.
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="downloadShareQRPNG()">Unduh QR PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="initial-share-data" type="application/json">{{ initial_share_json | safe }}</script>
+
+<!-- ============ OVERLAYS ============ -->
+<div class="loading-overlay" id="loading-overlay" aria-hidden="true">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <span id="loading-label">Memproses…</span>
+  </div>
+</div>
+
+<!-- ============ REFRESH / TRAIN PROGRESS MODAL ============ -->
+<div class="refresh-modal" id="refresh-modal" aria-hidden="true">
+  <div class="refresh-card" role="dialog" aria-modal="true">
+    <div class="refresh-header">
+      <div class="refresh-title">Memperbarui Data NASA</div>
+      <div class="refresh-sub" id="refresh-sub">Mengambil data dan melatih model…</div>
+    </div>
+
+    <div class="refresh-progress">
+      <div class="refresh-bar-track">
+        <div class="refresh-bar-fill" id="refresh-bar-fill" style="width:0%"></div>
+      </div>
+      <div class="refresh-percent" id="refresh-percent">0%</div>
+    </div>
+
+    <div class="refresh-stages" id="refresh-stages"></div>
+
+    <div class="refresh-error hidden" id="refresh-error"></div>
+
+    <div class="refresh-actions">
+      <button class="btn btn-primary" id="refresh-close-btn"
+              onclick="closeRefreshModal()" disabled>Memproses…</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+
+<script src="/static/js/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+.pytest_cache/
+# Runtime-generated files; explicitly bundle these only when needed.
+data/*
+!data/.gitkeep
+!data/manifest.json
+!data/toi_snapshot_*.json
+!data/pscomppars_snapshot_*.json
+models/*
+!models/.gitkeep
+!models/model_bundle.joblib
+!models/model_metadata.json
+reports/*
+!reports/.gitkeep
